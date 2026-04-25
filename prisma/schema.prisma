@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id            Int       @id
+  first_name    String
+  last_name     String
+  birth_date    DateTime?
+  sex           String?
+  salary        Int
+
+  supervisor_id Int?
+  supervisor    Employee?  @relation("EmployeeSupervisor", fields: [supervisor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subordinates  Employee[] @relation("EmployeeSupervisor")
+
+  branch_id     Int?
+  branch        Branch?    @relation("EmployeeBranch", fields: [branch_id], references: [id], onDelete: SetNull)
+
+  managedBranch Branch?    @relation("BranchManager")
+  works_with    WorksWith[]
+}
+
+model Branch {
+  id             Int       @id
+  name           String
+  creation_date  DateTime?
+
+  manager_id     Int?      @unique
+  manager        Employee? @relation("BranchManager", fields: [manager_id], references: [id], onDelete: SetNull)
+  mgr_start_date DateTime?
+
+  employees      Employee[] @relation("EmployeeBranch")
+  clients        Client[]
+  suppliers      BranchSupplier[]
+}
+
+model Client {
+  id         Int    @id
+  name       String
+  branch_id  Int?
+  branch     Branch? @relation(fields: [branch_id], references: [id], onDelete: SetNull)
+  works_with WorksWith[]
+}
+
+model WorksWith {
+  employee_id Int
+  client_id   Int
+  total_sales Int
+  employee    Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  client      Client   @relation(fields: [client_id], references: [id], onDelete: Cascade)
+
+  @@id([employee_id, client_id])
+}
+
+model BranchSupplier {
+  branch_id     Int
+  supplier_name String
+  supply_type   String
+  branch        Branch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@id([branch_id, supplier_name])
+}
